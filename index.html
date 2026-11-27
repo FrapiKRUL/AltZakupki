@@ -14,7 +14,10 @@
   <main class="app">
     <header class="top">
       <div class="logo">✓</div>
-      <div class="heading"><span>WSPÓLNA LISTA RODZINNA</span><h1>Rodzinne Zakupy</h1></div>
+      <div class="heading">
+        <span>WSPÓLNA LISTA RODZINNA</span>
+        <h1>Rodzinne Zakupy</h1>
+      </div>
       <div id="connection" class="connection">Łączenie…</div>
     </header>
 
@@ -29,8 +32,15 @@
 
     <section id="mainPanel" hidden>
       <div class="welcome card">
-        <div><span class="muted small">UŻYTKOWNIK</span><strong id="currentName"></strong></div>
-        <button id="changeName" class="button-light">Zmień nazwę</button>
+        <div class="welcome-person">
+          <div>
+            <span class="muted small">UŻYTKOWNIK</span>
+            <strong id="currentName"></strong>
+          </div>
+          <button id="changeName" class="button-light" type="button">Zmień nazwę</button>
+        </div>
+
+        <div id="userActions" class="user-actions"></div>
       </div>
 
       <form id="addForm" class="add-form card">
@@ -42,27 +52,37 @@
       </form>
 
       <nav class="tabs" aria-label="Zakładki listy">
-        <button class="tab active" data-tab="todo" type="button"><span>Do kupienia</span><b id="todoCount">0</b></button>
-        <button class="tab" data-tab="bought" type="button"><span>Kupione</span><b id="boughtCount">0</b></button>
+        <button class="tab active" data-tab="todo" type="button">
+          <span>Do kupienia</span><b id="todoCount">0</b>
+        </button>
+        <button class="tab" data-tab="bought" type="button">
+          <span>Kupione</span><b id="boughtCount">0</b>
+        </button>
       </nav>
 
       <section class="card list-card">
         <div class="list-heading">
-          <div><h2 id="listTitle">Do kupienia</h2><p id="listSubtitle">Produkty czekające na zakupy</p></div>
-          <button id="clearButton" class="button-danger" type="button">Wyczyść</button>
+          <div>
+            <h2 id="listTitle">Do kupienia</h2>
+            <p id="listSubtitle">Produkty czekające na zakupy</p>
+          </div>
         </div>
+
         <ul id="products" class="products"></ul>
+
         <div id="empty" class="empty" hidden>
           <div class="empty-icon">✓</div>
           <strong>Tu jest na razie pusto</strong>
           <span>Dodane produkty pojawią się w tym miejscu.</span>
         </div>
       </section>
+
       <p class="footnote">Zmiany są wspólne dla wszystkich urządzeń połączonych z internetem.</p>
     </section>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </main>
+
   <script type="module" src="./app.js"></script>
 </body>
 </html>
