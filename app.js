@@ -1,9 +1,6 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-// Dane projektu Supabase.
-// Wklej tutaj swoje dotychczasowe dane.
-// Nie używaj klucza service_role ani secret.
 const SUPABASE_URL = "https://stthzulxvinhhogfgmwo.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_qhdCEaArdcaaPNyxM84F9g_WRBrnHtB";
 const PUSH_PUBLIC_KEY = "BIWQxwm1HSaqCbweU_iKk94iQMLi3gvAo142MypqXz7LoyCzhfkxXkBZ5vMtfZQ3QccsNmnV-2khtiACStTt0i0";
@@ -129,11 +126,9 @@ function render() {
   emptyEl.hidden = visible.length !== 0;
 }
 
-// Ręczne i automatyczne odświeżanie listy.
+// Odświeżanie listy.
 async function refreshRows(manual = false) {
-  if (!db) return;
-
-  if (isRefreshing) return;
+  if (!db || isRefreshing) return;
 
   if (!navigator.onLine) {
     if (manual) showToast("Brak połączenia z internetem.");
@@ -142,7 +137,7 @@ async function refreshRows(manual = false) {
 
   isRefreshing = true;
 
-  if (manual && refreshButton) {
+  if (manual) {
     refreshButton.disabled = true;
     refreshButton.textContent = "⏳ Odświeżam...";
   }
@@ -172,14 +167,14 @@ async function refreshRows(manual = false) {
   } finally {
     isRefreshing = false;
 
-    if (manual && refreshButton) {
+    if (manual) {
       refreshButton.disabled = false;
       refreshButton.textContent = "↻ Odśwież";
     }
   }
 }
 
-// Tworzenie przycisku odświeżania.
+// Przycisk odświeżania.
 const refreshButton = document.createElement("button");
 
 refreshButton.type = "button";
@@ -200,7 +195,8 @@ refreshButton.style.cssText = `
 `;
 
 refreshButton.addEventListener("click", () => refreshRows(true));
-// Przycisk włączania powiadomień.
+
+// Przycisk powiadomień.
 const pushButton = document.createElement("button");
 
 pushButton.type = "button";
@@ -208,22 +204,29 @@ pushButton.textContent = "Włącz powiadomienia";
 pushButton.style.cssText = refreshButton.style.cssText;
 pushButton.style.marginTop = "8px";
 
-
+// Konwersja klucza VAPID.
 function decodeVapidKey(value) {
   const padding = "=".repeat((4 - value.length % 4) % 4);
+
   const base64 = (value + padding)
     .replace(/-/g, "+")
     .replace(/_/g, "/");
 
   const raw = atob(base64);
 
-  return Uint8Array.from(raw, char => char.charCodeAt(0));
+  return Uint8Array.from(
+    raw,
+    char => char.charCodeAt(0)
+  );
 }
 
+// Włączanie powiadomień.
 pushButton.addEventListener("click", async () => {
   try {
-    if (!("serviceWorker" in navigator) ||
-        !("PushManager" in window)) {
+    if (
+      !("serviceWorker" in navigator) ||
+      !("PushManager" in window)
+    ) {
       showToast("Ta przeglądarka nie obsługuje powiadomień.");
       return;
     }
@@ -233,8 +236,10 @@ pushButton.addEventListener("click", async () => {
       return;
     }
 
-    if (!PUSH_PUBLIC_KEY ||
-        PUSH_PUBLIC_KEY.includes("WKLEJ_TUTAJ")) {
+    if (
+      !PUSH_PUBLIC_KEY ||
+      PUSH_PUBLIC_KEY.includes("TWOJ_")
+    ) {
       showToast("Brakuje publicznego klucza VAPID.");
       return;
     }
@@ -278,6 +283,7 @@ pushButton.addEventListener("click", async () => {
   } catch (error) {
     console.error("Push subscription error:", error);
     showToast("Nie udało się włączyć powiadomień.");
+
   } finally {
     pushButton.disabled = false;
 
@@ -287,7 +293,8 @@ pushButton.addEventListener("click", async () => {
   }
 });
 
-// Umieszczenie przycisku pod opisem listy.
+// Umieszczenie przycisków pod opisem listy.
+// WAŻNE: refreshAnchor jest tworzony przed użyciem.
 const refreshAnchor = $("#listSubtitle");
 
 if (refreshAnchor) {
@@ -295,6 +302,7 @@ if (refreshAnchor) {
   pushButton.insertAdjacentElement("afterend", refreshButton);
 }
 
+// Dodawanie produktu.
 async function addProduct(name) {
   const { error } = await db.from("shopping_items").insert({
     name,
@@ -311,6 +319,7 @@ async function addProduct(name) {
   }
 }
 
+// Aktualizacja produktu.
 async function updateProduct(id, values) {
   const { error } = await db
     .from("shopping_items")
@@ -323,6 +332,7 @@ async function updateProduct(id, values) {
   }
 }
 
+// Usuwanie produktu.
 async function deleteProduct(id) {
   if (!confirm("Usunąć ten produkt ze wspólnej listy?")) return;
 
@@ -337,6 +347,7 @@ async function deleteProduct(id) {
   }
 }
 
+// Czyszczenie aktualnej zakładki.
 async function clearCurrentTab() {
   const isBought = activeTab === "bought";
 
@@ -363,6 +374,7 @@ async function clearCurrentTab() {
   }
 }
 
+// Aktualizacje na żywo.
 function subscribe() {
   if (channel) db.removeChannel(channel);
 
@@ -397,7 +409,7 @@ nameForm.addEventListener("submit", event => {
   showMainScreen();
 });
 
-// Zmiana nazwy użytkownika.
+// Zmiana nazwy.
 $("#changeName").addEventListener("click", () => {
   nameInput.value = savedName();
   mainPanel.hidden = true;
@@ -465,20 +477,22 @@ productsEl.addEventListener("click", async event => {
   }
 });
 
-// Czyszczenie aktualnej zakładki.
+// Czyszczenie zakładki.
 clearButton.addEventListener("click", clearCurrentTab);
 
 // Uruchamianie aplikacji.
 if (
   !SUPABASE_URL.startsWith("https://") ||
   SUPABASE_URL.includes("WKLEJ_TUTAJ") ||
-  SUPABASE_ANON_KEY.includes("WKLEJ_TUTAJ")
+  SUPABASE_ANON_KEY.includes("WKLEJ_TUTAJ") ||
+  SUPABASE_URL.includes("TWOJ_") ||
+  SUPABASE_ANON_KEY.includes("TWOJ_")
 ) {
   setConnection("Konfiguracja");
   showNameScreen();
 
   showToast(
-    "Uzupełnij dane Supabase w pliku app.js. Instrukcja jest w README."
+    "Uzupełnij dane Supabase w pliku app.js."
   );
 
 } else {
@@ -502,7 +516,7 @@ if (
   });
 }
 
-// Rejestracja aplikacji PWA.
+// Rejestracja PWA.
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
