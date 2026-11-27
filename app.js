@@ -208,10 +208,6 @@ pushButton.textContent = "Włącz powiadomienia";
 pushButton.style.cssText = refreshButton.style.cssText;
 pushButton.style.marginTop = "8px";
 
-if (refreshAnchor) {
-  refreshAnchor.insertAdjacentElement("afterend", pushButton);
-  pushButton.insertAdjacentElement("afterend", refreshButton);
-}
 
 function decodeVapidKey(value) {
   const padding = "=".repeat((4 - value.length % 4) % 4);
@@ -295,7 +291,8 @@ pushButton.addEventListener("click", async () => {
 const refreshAnchor = $("#listSubtitle");
 
 if (refreshAnchor) {
-  refreshAnchor.insertAdjacentElement("afterend", refreshButton);
+  refreshAnchor.insertAdjacentElement("afterend", pushButton);
+  pushButton.insertAdjacentElement("afterend", refreshButton);
 }
 
 async function addProduct(name) {
