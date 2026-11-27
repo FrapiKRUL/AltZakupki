@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f7f2">
+  <meta name="description" content="Wspólna rodzinna lista zakupów.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <title>Rodzinne Zakupy</title>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="logo">✓</div>
+      <div class="heading"><span>WSPÓLNA LISTA RODZINNA</span><h1>Rodzinne Zakupy</h1></div>
+      <div id="connection" class="connection">Łączenie…</div>
+    </header>
+
+    <section id="namePanel" class="card" hidden>
+      <h2>Jak masz na imię?</h2>
+      <p>Wybierz nazwę, która będzie podpisywać dodawane przez Ciebie produkty. Zapiszemy ją na tym urządzeniu.</p>
+      <form id="nameForm" class="name-form">
+        <input id="nameInput" maxlength="32" required placeholder="Np. Mama, Tata, Babcia" autocomplete="nickname">
+        <button type="submit">Zapisz nazwę</button>
+      </form>
+    </section>
+
+    <section id="mainPanel" hidden>
+      <div class="welcome card">
+        <div><span class="muted small">UŻYTKOWNIK</span><strong id="currentName"></strong></div>
+        <button id="changeName" class="button-light">Zmień nazwę</button>
+      </div>
+
+      <form id="addForm" class="add-form card">
+        <label for="productInput">Co trzeba kupić?</label>
+        <div class="add-row">
+          <input id="productInput" maxlength="120" placeholder="Wpisz produkt, np. mleko" required>
+          <button type="submit" aria-label="Dodaj produkt">Dodaj</button>
+        </div>
+      </form>
+
+      <nav class="tabs" aria-label="Zakładki listy">
+        <button class="tab active" data-tab="todo" type="button"><span>Do kupienia</span><b id="todoCount">0</b></button>
+        <button class="tab" data-tab="bought" type="button"><span>Kupione</span><b id="boughtCount">0</b></button>
+      </nav>
+
+      <section class="card list-card">
+        <div class="list-heading">
+          <div><h2 id="listTitle">Do kupienia</h2><p id="listSubtitle">Produkty czekające na zakupy</p></div>
+          <button id="clearButton" class="button-danger" type="button">Wyczyść</button>
+        </div>
+        <ul id="products" class="products"></ul>
+        <div id="empty" class="empty" hidden>
+          <div class="empty-icon">✓</div>
+          <strong>Tu jest na razie pusto</strong>
+          <span>Dodane produkty pojawią się w tym miejscu.</span>
+        </div>
+      </section>
+      <p class="footnote">Zmiany są wspólne dla wszystkich urządzeń połączonych z internetem.</p>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
