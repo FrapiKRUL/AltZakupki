@@ -1,4 +1,3 @@
-
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const SUPABASE_URL = "https://stthzulxvinhhogfgmwo.supabase.co";
@@ -16,8 +15,8 @@ const addForm = $("#addForm");
 const productInput = $("#productInput");
 const productsEl = $("#products");
 const emptyEl = $("#empty");
-const clearButton = $("#clearButton");
 const toastEl = $("#toast");
+const userActions = $("#userActions");
 
 let db = null;
 let rows = [];
@@ -83,9 +82,6 @@ function render() {
       ? "Produkty czekające na zakupy"
       : "Produkty już kupione";
 
-  clearButton.textContent =
-    activeTab === "todo" ? "Wyczyść listę" : "Wyczyść kupione";
-
   const visible = activeTab === "todo" ? todo : bought;
 
   productsEl.innerHTML = visible.map(row => `
@@ -125,6 +121,26 @@ function render() {
 
   emptyEl.hidden = visible.length !== 0;
 }
+
+// Przycisk odświeżania.
+const refreshButton = document.createElement("button");
+
+refreshButton.type = "button";
+refreshButton.className = "action-button refresh-button";
+refreshButton.textContent = "↻ Odśwież";
+refreshButton.setAttribute("aria-label", "Odśwież listę zakupów");
+
+refreshButton.addEventListener("click", () => refreshRows(true));
+
+// Przycisk powiadomień.
+const pushButton = document.createElement("button");
+
+pushButton.type = "button";
+pushButton.className = "action-button push-button";
+pushButton.textContent = "Włącz powiadomienia";
+
+// Umieszczenie przycisków obok użytkownika.
+userActions.append(pushButton, refreshButton);
 
 // Odświeżanie listy.
 async function refreshRows(manual = false) {
@@ -173,36 +189,6 @@ async function refreshRows(manual = false) {
     }
   }
 }
-
-// Przycisk odświeżania.
-const refreshButton = document.createElement("button");
-
-refreshButton.type = "button";
-refreshButton.textContent = "↻ Odśwież";
-refreshButton.setAttribute("aria-label", "Odśwież listę zakupów");
-
-refreshButton.style.cssText = `
-  display: block;
-  margin-top: 12px;
-  padding: 10px 16px;
-  border: 1px solid #cccccc;
-  border-radius: 12px;
-  background: transparent;
-  color: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-`;
-
-refreshButton.addEventListener("click", () => refreshRows(true));
-
-// Przycisk powiadomień.
-const pushButton = document.createElement("button");
-
-pushButton.type = "button";
-pushButton.textContent = "Włącz powiadomienia";
-pushButton.style.cssText = refreshButton.style.cssText;
-pushButton.style.marginTop = "8px";
 
 // Konwersja klucza VAPID.
 function decodeVapidKey(value) {
@@ -293,15 +279,6 @@ pushButton.addEventListener("click", async () => {
   }
 });
 
-// Umieszczenie przycisków pod opisem listy.
-// WAŻNE: refreshAnchor jest tworzony przed użyciem.
-const refreshAnchor = $("#listSubtitle");
-
-if (refreshAnchor) {
-  refreshAnchor.insertAdjacentElement("afterend", pushButton);
-  pushButton.insertAdjacentElement("afterend", refreshButton);
-}
-
 // Dodawanie produktu.
 async function addProduct(name) {
   const { error } = await db.from("shopping_items").insert({
@@ -332,7 +309,7 @@ async function updateProduct(id, values) {
   }
 }
 
-// Usuwanie produktu.
+// Usuwanie pojedynczego produktu.
 async function deleteProduct(id) {
   if (!confirm("Usunąć ten produkt ze wspólnej listy?")) return;
 
@@ -344,33 +321,6 @@ async function deleteProduct(id) {
   if (error) {
     console.error(error);
     showToast("Nie udało się usunąć produktu.");
-  }
-}
-
-// Czyszczenie aktualnej zakładki.
-async function clearCurrentTab() {
-  const isBought = activeTab === "bought";
-
-  const message = isBought
-    ? "Usunąć wszystkie produkty z zakładki „Kupione”? Tej operacji nie można cofnąć."
-    : "Usunąć wszystkie produkty z zakładki „Do kupienia”? Tej operacji nie można cofnąć.";
-
-  if (!confirm(message)) return;
-
-  const { error } = await db
-    .from("shopping_items")
-    .delete()
-    .eq("purchased", isBought);
-
-  if (error) {
-    console.error(error);
-    showToast("Nie udało się wyczyścić zakładki.");
-  } else {
-    showToast(
-      isBought
-        ? "Historia kupionych produktów wyczyszczona."
-        : "Lista do kupienia wyczyszczona."
-    );
   }
 }
 
@@ -477,12 +427,10 @@ productsEl.addEventListener("click", async event => {
   }
 });
 
-// Czyszczenie zakładki.
-clearButton.addEventListener("click", clearCurrentTab);
-
 // Uruchamianie aplikacji.
 if (
   !SUPABASE_URL.startsWith("https://") ||
+  !SUPABASE_ANON_KEY ||
   SUPABASE_URL.includes("WKLEJ_TUTAJ") ||
   SUPABASE_ANON_KEY.includes("WKLEJ_TUTAJ") ||
   SUPABASE_URL.includes("TWOJ_") ||
