@@ -6,6 +6,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // Nie używaj klucza service_role ani secret.
 const SUPABASE_URL = "https://stthzulxvinhhogfgmwo.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_qhdCEaArdcaaPNyxM84F9g_WRBrnHtB";
+const PUSH_PUBLIC_KEY = "BIWQxwm1HSaqCbweU_iKk94iQMLi3gvAo142MypqXz7LoyCzhfkxXkBZ5vMtfZQ3QccsNmnV-2khtiACStTt0i0";
 
 const $ = selector => document.querySelector(selector);
 
@@ -199,6 +200,96 @@ refreshButton.style.cssText = `
 `;
 
 refreshButton.addEventListener("click", () => refreshRows(true));
+// Przycisk włączania powiadomień.
+const pushButton = document.createElement("button");
+
+pushButton.type = "button";
+pushButton.textContent = "Włącz powiadomienia";
+pushButton.style.cssText = refreshButton.style.cssText;
+pushButton.style.marginTop = "8px";
+
+if (refreshAnchor) {
+  refreshAnchor.insertAdjacentElement("afterend", pushButton);
+  pushButton.insertAdjacentElement("afterend", refreshButton);
+}
+
+function decodeVapidKey(value) {
+  const padding = "=".repeat((4 - value.length % 4) % 4);
+  const base64 = (value + padding)
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+
+  const raw = atob(base64);
+
+  return Uint8Array.from(raw, char => char.charCodeAt(0));
+}
+
+pushButton.addEventListener("click", async () => {
+  try {
+    if (!("serviceWorker" in navigator) ||
+        !("PushManager" in window)) {
+      showToast("Ta przeglądarka nie obsługuje powiadomień.");
+      return;
+    }
+
+    if (Notification.permission === "denied") {
+      showToast("Powiadomienia są zablokowane w ustawieniach przeglądarki.");
+      return;
+    }
+
+    if (!PUSH_PUBLIC_KEY ||
+        PUSH_PUBLIC_KEY.includes("WKLEJ_TUTAJ")) {
+      showToast("Brakuje publicznego klucza VAPID.");
+      return;
+    }
+
+    pushButton.disabled = true;
+    pushButton.textContent = "Włączanie...";
+
+    const permission = await Notification.requestPermission();
+
+    if (permission !== "granted") {
+      showToast("Nie udzielono zgody na powiadomienia.");
+      return;
+    }
+
+    const registration = await navigator.serviceWorker.ready;
+
+    let subscription =
+      await registration.pushManager.getSubscription();
+
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodeVapidKey(PUSH_PUBLIC_KEY)
+      });
+    }
+
+    const { error } = await db
+      .from("push_subscriptions")
+      .insert({
+        endpoint: subscription.endpoint,
+        subscription: subscription.toJSON()
+      });
+
+    if (error && error.code !== "23505") {
+      throw error;
+    }
+
+    pushButton.textContent = "Powiadomienia włączone";
+    showToast("Ten telefon jest zapisany do powiadomień!");
+
+  } catch (error) {
+    console.error("Push subscription error:", error);
+    showToast("Nie udało się włączyć powiadomień.");
+  } finally {
+    pushButton.disabled = false;
+
+    if (pushButton.textContent === "Włączanie...") {
+      pushButton.textContent = "Włącz powiadomienia";
+    }
+  }
+});
 
 // Umieszczenie przycisku pod opisem listy.
 const refreshAnchor = $("#listSubtitle");
