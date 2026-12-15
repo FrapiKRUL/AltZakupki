@@ -68,22 +68,51 @@ function showMainScreen() {
 }
 
 function render() {
-  const todo = rows.filter(row => !row.purchased);
-  const bought = rows.filter(row => row.purchased);
+  // Podział produktów na trzy zakładki.
+  const granny = rows.filter(row => row.category === "granny");
 
+  const regular = rows.filter(row => row.category !== "granny");
+  const todo = regular.filter(row => !row.purchased);
+  const bought = regular.filter(row => row.purchased);
+
+  // Liczniki zakładek.
   $("#todoCount").textContent = todo.length;
   $("#boughtCount").textContent = bought.length;
+  $("#grannyCount").textContent = granny.length;
 
-  $("#listTitle").textContent =
-    activeTab === "todo" ? "Do kupienia" : "Kupione";
+  // Tytuł i opis aktualnej zakładki.
+  const tabInfo = {
+    todo: {
+      title: "Do kupienia",
+      subtitle: "Produkty czekające na zakupy"
+    },
+    bought: {
+      title: "Kupione",
+      subtitle: "Produkty już kupione"
+    },
+    granny: {
+      title: "Dla babci",
+      subtitle: "Produkty przeznaczone dla babci"
+    }
+  };
 
-  $("#listSubtitle").textContent =
-    activeTab === "todo"
-      ? "Produkty czekające na zakupy"
-      : "Produkty już kupione";
+  const currentTab = tabInfo[activeTab] || tabInfo.todo;
 
-  const visible = activeTab === "todo" ? todo : bought;
+  $("#listTitle").textContent = currentTab.title;
+  $("#listSubtitle").textContent = currentTab.subtitle;
 
+  // Wybór produktów do wyświetlenia.
+  let visible;
+
+  if (activeTab === "granny") {
+    visible = granny;
+  } else if (activeTab === "bought") {
+    visible = bought;
+  } else {
+    visible = todo;
+  }
+
+  // Wyświetlanie produktów.
   productsEl.innerHTML = visible.map(row => `
     <li class="product" data-id="${escapeText(row.id)}">
 
@@ -161,7 +190,7 @@ async function refreshRows(manual = false) {
   try {
     const { data, error } = await db
       .from("shopping_items")
-      .select("id,name,author,purchased,created_at")
+      .select("id,name,author,purchased,category,created_at")
       .order("created_at", { ascending: true });
 
     if (error) throw error;
@@ -284,7 +313,8 @@ async function addProduct(name) {
   const { error } = await db.from("shopping_items").insert({
     name,
     author: savedName(),
-    purchased: false
+    purchased: false,
+    category: activeTab === "granny" ? "granny" : "todo"
   });
 
   if (error) {
